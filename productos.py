@@ -1,3 +1,22 @@
+import sqlite3
+
+conexion = sqlite3.connect("inventario.db")
+conexion.row_factory = sqlite3.Row  # permite leer columnas por nombre: producto["nombre"]
+cursor = conexion.cursor()
+
+# Reemplaza a productos = [] 
+cursor.execute("""
+    CREATE TABLE IF NOT EXISTS productos (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        nombre      TEXT    NOT NULL,
+        descripcion TEXT,
+        cantidad    INTEGER NOT NULL,
+        precio      REAL    NOT NULL,
+        categoria   TEXT
+    )
+""")
+conexion.commit()
+
 def pedir_entero(mensaje):  # Una sola función, arriba de todo, fuera del while
     while True:
         dato = input(mensaje).strip()
@@ -11,6 +30,7 @@ def pedir_nombre(mensaje):
         if len(dato) > 0:
             return dato.title()
         print("\nIngrese correctamente, solo letras y espacios.")
+
 ancho = 120
 print("_" * ancho)
 titulo = "Crud de productos básicos"
@@ -19,7 +39,7 @@ print("_" * ancho)
 nombre = input("\nIngrese su nombre: ")
 print()
 print(f"\nHola {nombre.strip().title()}, bienvenido/a! a la tienda de productos básicos")
-productos = []
+
 
 
 menu = """\n--- MENÚ ---\n \n1. Agregar producto\n\n2. Actualizar producto\n\n3. Borrar producto por nombre\n\n4. Listar productos \n\n5. Listar por categoria\n\n6. Borrar producto por posición\n\n7. Salir\n\n"""
@@ -34,33 +54,39 @@ while True:
             nombre_producto = pedir_nombre("\nNombre del producto: ").strip().title()
             precio_producto = pedir_entero("\nPrecio del producto: ")       # se LLAMA con ()
             cantidad_producto = pedir_entero("\nCantidad de productos: ")   # Misma función, otro uso
+            descripcion_producto = input("Descripción del producto: ")
+            cursor.execute(
+                "INSERT INTO productos (nombre, descripcion, cantidad, precio, categoria) VALUES (?, ?, ?, ?, ?)",
+                  (nombre_producto, descripcion_producto, cantidad_producto, precio_producto, categoria_producto)
+                )
+            conexion.commit()
+            print("\nProducto agregado.")
             categoria_producto = pedir_nombre("\nCategoria del producto: ").strip().title()
             if len(nombre_producto) > 0 and len(categoria_producto) > 0:    # precio/cantidad ya vienen validados
-                productos.append({"nombre": nombre_producto, "precio": precio_producto,
-                                  "cantidad": cantidad_producto, "categoria": categoria_producto})
                 print("\nProducto agregado.")
             else:
                 print("Error al agregar el producto.")
         case '2':
             print("\nSector: Actualizar producto")
             print("-" *35)
-            nombre_actualizar = pedir_nombre("\nIngrese el nombre del producto a actualizar: ").strip().title()
-            for producto in productos:
-                if producto["nombre"] == nombre_actualizar:
-                    print(f"\nProducto encontrado: {producto['nombre']}")
-                    print(f"\nPrecio actual: {producto['precio']}")
-                    producto["precio"] = pedir_entero("\nIngrese precio nuevo: ")      # CAMBIO: función en vez de int()
-                    print(f"\nCantidad actual: {producto['cantidad']}")
-                    producto["cantidad"] = pedir_entero("\nIngrese cantidad nueva: ")  # CAMBIO
-                    categoria_nueva = pedir_nombre("\nIngrese la nueva categoría: ").strip().title()
-                    if len(categoria_nueva) > 0:
-                        producto["categoria"] = categoria_nueva
-                        print("\nProducto actualizado.")
-                    else:
-                        print("\nError al actualizar el producto.")
-                    break
+            id_actualizar = pedir_nombre("\nIngrese el IDdel producto a actualizar: ").strip().title()
+            cursor.execute("SELECT * FROM productos WHERE id = ?", (id_actualizar,))
+            producto = cursor.fetchone()
+            if producto is None:
+                print("\nProducton no encontrado")
             else:
-                print("\nProducto no encontrado.")
+                print(f"\nProducto encontrado: {producto['nombre']}")
+                print(f"\nPrecio actual: {producto['precio']}")
+                producto["precio"] = pedir_entero("\nIngrese precio nuevo: ")      # CAMBIO: función en vez de int()
+                print(f"\nCantidad actual: {producto['cantidad']}")
+                producto["cantidad"] = pedir_entero("\nIngrese cantidad nueva: ")  # CAMBIO
+                categoria_nueva = pedir_nombre("\nIngrese la nueva categoría: ").strip().title()
+            if len(categoria_nueva) > 0:
+                producto["categoria"] = categoria_nueva
+                print("\nProducto actualizado.")
+            else:
+                print("\nError al actualizar el producto.")
+                break
         case '3':
             print("\nSector: Borrar producto por nombre")
             print("-" * 35)
